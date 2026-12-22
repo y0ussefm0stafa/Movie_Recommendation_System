@@ -1,13 +1,8 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
 
-from Main import (
-    load_movies,
-    search_movies,
-    filter_by_genre,
-    save_rating,
-    load_ratings
-)
+from database import load_movies, save_rating
+from services import search_movies, filter_by_genre, get_recommendations
 
 
 movies = load_movies()
