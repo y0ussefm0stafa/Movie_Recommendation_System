@@ -7,12 +7,13 @@ import os
 import pandas as pd
 import sqlite3
 
-DB_FILE = "movies.db"
+# Build full paths so the program works from any folder
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DB_FILE = os.path.join(BASE_DIR, "movies.db")
+CSV_FILE = os.path.join(BASE_DIR, "movies.csv")
 
-# Store the user's ratings in this file
-RATINGS_FILE = "my_ratings.csv"
 
-
+# Create the tables and load the movies on the first run
 def initialize_database():
     with sqlite3.connect(DB_FILE) as connection:
         connection.execute("""
@@ -37,7 +38,7 @@ def initialize_database():
         ).fetchone()[0]
 
         if movie_count == 0:
-            movie_data = pd.read_csv("movies.csv")
+            movie_data = pd.read_csv(CSV_FILE)
             movie_data.to_sql(
                 "movies",
                 connection,
@@ -45,27 +46,8 @@ def initialize_database():
                 index=False
             )
 
-        rating_count = connection.execute(
-            "SELECT COUNT(*) FROM ratings"
-        ).fetchone()[0]
 
-        if rating_count == 0 and os.path.exists(RATINGS_FILE):
-            old_ratings = pd.read_csv(RATINGS_FILE)
-
-            for _, row in old_ratings.iterrows():
-                connection.execute("""
-                    INSERT OR REPLACE INTO ratings
-                    (movieId, title, genres, rating)
-                    VALUES (?, ?, ?, ?)
-                """, (
-                    int(row["movieId"]),
-                    row["title"],
-                    row["genres"],
-                    int(row["rating"])
-                ))
-
-
-# Load the movie data from movies.csv file
+# Load the movies from the database
 def load_movies():
     initialize_database()
 
@@ -73,6 +55,7 @@ def load_movies():
         return pd.read_sql_query("SELECT * FROM movies", connection)
 
 
+# Load the user's ratings from the database
 def load_ratings():
     initialize_database()
 
@@ -153,11 +136,11 @@ def recommend_movies(movies):
         print("Rate a movie 4 or 5 first.")
         return
 
-    # # Find highly rated movies
+    # Find highly rated movies
     liked_movies = movies[movies["movieId"].isin(liked["movieId"])]
 
     if liked_movies.empty:
-        print("Could not find the rated movies in movies.csv.")
+        print("Could not find the rated movies in the database.")
         return
 
     # Collect genres from liked movies
