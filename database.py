@@ -30,6 +30,14 @@ def initialize_database():
             )
         """)
 
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS saved (
+                movieId INTEGER PRIMARY KEY,
+                title TEXT NOT NULL,
+                genres TEXT
+            )
+        """)
+
         movie_count = connection.execute(
             "SELECT COUNT(*) FROM movies"
         ).fetchone()[0]
@@ -63,6 +71,10 @@ def load_ratings():
 # Save movie rating
 def save_rating(movie_id, title, genres, rating):
     initialize_database()
+    rating = int(rating)
+
+    if rating not in range(1, 6):
+        raise ValueError("Rating must be from 1 to 5")
 
     with sqlite3.connect(DB_FILE) as connection:
         connection.execute("""
@@ -70,3 +82,33 @@ def save_rating(movie_id, title, genres, rating):
             (movieId, title, genres, rating)
             VALUES (?, ?, ?, ?)
         """, (int(movie_id), title, genres, int(rating)))
+
+
+# Load every saved movie
+def load_saved_movies():
+    initialize_database()
+
+    with sqlite3.connect(DB_FILE) as connection:
+        return pd.read_sql_query("SELECT * FROM saved", connection)
+
+
+# Save a movie without changing the existing movie or rating tables
+def save_movie(movie_id, title, genres):
+    initialize_database()
+
+    with sqlite3.connect(DB_FILE) as connection:
+        connection.execute("""
+            INSERT OR IGNORE INTO saved (movieId, title, genres)
+            VALUES (?, ?, ?)
+        """, (int(movie_id), title, genres))
+
+
+# Remove a movie from the saved page
+def remove_saved_movie(movie_id):
+    initialize_database()
+
+    with sqlite3.connect(DB_FILE) as connection:
+        connection.execute(
+            "DELETE FROM saved WHERE movieId = ?",
+            (int(movie_id),)
+        )

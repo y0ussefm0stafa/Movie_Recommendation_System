@@ -9,7 +9,9 @@ def remove_separators(column):
 
 # Search inside a column, ignoring case, spaces and hyphens
 def search_column(movies, column, text):
-    text = text.replace(" ", "").replace("-", "")
+    text = str(text).strip().replace(" ", "").replace("-", "")
+    if not text:
+        return movies.iloc[0:0]
     values = remove_separators(movies[column])
     return movies[values.str.contains(text, case=False, regex=False, na=False)]
 

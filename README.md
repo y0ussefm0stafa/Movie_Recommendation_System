@@ -1,101 +1,113 @@
 # Movie Recommendation System
 
-A Python desktop application that helps users discover movies by title or genre, rate them, and get recommendations based on the genres they like.
+A Python desktop movie browser that searches a MovieLens-based dataset, saves movies, stores ratings, and recommends movies using shared genres.
 
 ## Features
 
-- Search by title or genre (ignores letter case, spaces and hyphens)
-- Press Enter or click Search
-- Rate a movie from 1 to 5
-- Recommendations based on movies rated 4 or 5
-- Graphical interface and terminal menu
-- All data stored in SQLite
+- Professional dark cinema interface using only Tkinter and ttk.
+- Top navigation for Home, For You, Saved, and Rated pages.
+- Responsive movie-card grid with title, year, genres, star ratings, and Save/Remove button.
+- Load more button instead of rendering all movies at once.
+- Title search or a genre dropdown.
+- Enter key runs title searches.
+- Save and remove movies using a new SQLite `saved` table.
+- View all rated movies and the user's rating.
+- Recommendations use movies rated 4 or 5 and the existing genre recommendation logic.
+- Status bar for messages.
 
 ## Screenshots
 
-### Search and Rate
-![Search and Rate](screenshots/search.png)
+### Home — browse and search movies
+![Home page](screenshots/home.png)
 
-### Recommendations
-![Recommendations](screenshots/recommendations.png)
+### For You — genre-based recommendations
+![For You page](screenshots/for_you.png)
 
-## Requirements and Running
+### Saved — your saved movies
+![Saved page](screenshots/saved.png)
+
+### Rated — movies you have rated
+![Rated page](screenshots/rated.png)
+
+Full documentation: [docs/DOCUMENTATION.md](docs/DOCUMENTATION.md)
+
+## Requirements
 
 - Python 3
-- pandas (Tkinter and SQLite come with Python)
+- pandas
+- Tkinter
+- SQLite
 
-```bash
-pip install pandas
-python gui.py     # graphical interface
-python Main.py    # terminal menu
+No web framework or additional GUI library is used.
+
+## Run
+
+Use the project virtual environment interpreter:
+
+```text
+"D:\VS code\.venv\Scripts\python.exe" gui.py
+"D:\VS code\.venv\Scripts\python.exe" Main.py
 ```
 
-The first run creates `movies.db` and imports `movies.csv` into it.
+On first database initialization, the application creates `movies.db` tables and imports `movies.csv` when the movies table is empty.
 
 ## Project Files
 
 | File | Responsibility |
 |---|---|
-| `gui.py` | Graphical interface |
+| `gui.py` | Graphical interface and movie cards |
 | `Main.py` | Terminal interface |
 | `services.py` | Search and recommendation logic |
-| `database.py` | All SQLite operations |
-| `movies.csv` | Initial movie dataset (MovieLens) |
+| `database.py` | SQLite and pandas database operations |
+| `movies.csv` | Initial movie dataset |
 
-## Software Design
+## Architecture
 
 ```mermaid
 flowchart TD
-    GUI[gui.py] --> S[services.py]
-    CLI[Main.py] --> S
-    GUI --> D[database.py]
-    CLI --> D
-    S --> D
-    D --> DB[(movies.db)]
-    CSV[movies.csv] -->|first run| D
+    GUI[gui.py] --> Services[services.py]
+    CLI[Main.py] --> Services
+    GUI --> Database[database.py]
+    CLI --> Database
+    Services --> Database
+    Database --> SQLite[(movies.db)]
+    CSV[movies.csv] -->|First import| Database
 ```
 
-## Database Design
+## Database Tables
 
 ```mermaid
 erDiagram
-    movies ||--o| ratings : "rated as"
-    movies {
+    MOVIES ||--o| RATINGS : "movieId"
+    MOVIES ||--o| SAVED : "movieId"
+
+    MOVIES {
         int movieId PK
-        string title
-        string genres
+        text title
+        text genres
     }
-    ratings {
+
+    RATINGS {
         int movieId PK
-        string title
-        string genres
+        text title
+        text genres
         int rating
     }
+
+    SAVED {
+        int movieId PK
+        text title
+        text genres
+    }
 ```
 
-## Program Flow
+The new `saved` table does not alter or delete the existing `movies` and `ratings` tables.
 
-```mermaid
-flowchart TD
-    A[Start] --> B[Load movies]
-    B --> C[Search by title or genre]
-    C --> D[Select a movie]
-    D --> E[Rate from 1 to 5]
-    E --> F[Save rating in SQLite]
-    F --> G[Show recommendations]
-```
+## Team Responsibilities
 
-## How Recommendations Work
-
-1. Take the movies rated 4 or 5.
-2. Collect all their genres.
-3. Exclude movies that are already rated.
-4. Give each movie a score equal to the number of genres it shares.
-5. Show the movies with the highest scores first.
-
-## Team Members
-
-- Abdelrahman Osama
-- Edward Elia
-- Mazen Ahmed
-- Youssef Mostafa
+| Member | Responsibility | File |
+|---|---|---|
+| Youssef Mostafa | Terminal interface, program flow and connecting the layers | Main.py |
+| Abdelrahman Osama | Graphical user interface | gui.py |
+| Edward Elia | Database tables, saving and loading | database.py |
+| Mazen Ahmed | Search and recommendation logic | services.py |

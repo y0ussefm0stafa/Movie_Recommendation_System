@@ -51,7 +51,7 @@ def rate_movie(movies):
                 int(rating)
             )
             print("Rating saved successfully!")
-        except sqlite3.Error as error:
+        except (sqlite3.Error, ValueError) as error:
             print(f"Could not save the rating: {error}")
     else:
         print("Invalid input! Please enter a number from 1 to 5.")
