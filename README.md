@@ -1,86 +1,97 @@
 # Movie Recommendation System
 
-A Python desktop application that helps users discover movies by title or genre, save personal ratings, and receive recommendations based on genres they like.
+A Python desktop application that helps users discover movies by title or genre, rate them, and get recommendations based on the genres they like.
 
 ## Features
 
-- Search movies by title.
-- Filter movies by genre.
-- Rate a selected movie from 1 to 5.
-- Recommend unrated movies that share genres with movies rated 4 or 5.
-- Store movie and rating data in a local SQLite database.
+- Search by title or genre (ignores letter case, spaces and hyphens)
+- Press Enter or click Search
+- Rate a movie from 1 to 5
+- Recommendations based on movies rated 4 or 5
+- Graphical interface and terminal menu
+- All data stored in SQLite
 
-## Technologies
+## Screenshots
 
-- Python
-- Tkinter for the graphical user interface
-- pandas for reading and working with movie data
-- SQLite for storing movies and ratings
+### Search and Rate
+![Search and Rate](screenshots/search.png)
 
-Tkinter and SQLite are included with Python. pandas must be installed separately.
+### Recommendations
+![Recommendations](screenshots/recommendations.png)
 
-## Project Files
-
-```text
-Movie_Recommendation_System/
-├── gui.py       # Graphical user interface
-├── Main.py      # Movie search, database, and recommendation functions
-├── movies.csv   # Initial movie dataset
-├── movies.db    # SQLite database, created by the application
-└── README.md    # Project documentation
-```
-
-## Requirements
+## Requirements and Running
 
 - Python 3
-- pandas
-
-Install pandas with:
+- pandas (Tkinter and SQLite come with Python)
 
 ```bash
 pip install pandas
+python gui.py     # graphical interface
+python Main.py    # terminal menu
 ```
 
-## Running the Application
+The first run creates `movies.db` and imports `movies.csv` into it.
 
-Keep `gui.py`, `Main.py`, and `movies.csv` in the same folder. Open a terminal in that folder and run:
+## Project Files
 
-```bash
-python gui.py
+| File | Responsibility |
+|---|---|
+| `gui.py` | Graphical interface |
+| `Main.py` | Terminal interface |
+| `services.py` | Search and recommendation logic |
+| `database.py` | All SQLite operations |
+| `movies.csv` | Initial movie dataset (MovieLens) |
+
+## Software Design
+
+```mermaid
+flowchart TD
+    GUI[gui.py] --> S[services.py]
+    CLI[Main.py] --> S
+    GUI --> D[database.py]
+    CLI --> D
+    S --> D
+    D --> DB[(movies.db)]
+    CSV[movies.csv] -->|first run| D
 ```
-
-The first run creates `movies.db` and imports the movie data from `movies.csv`. If an older `my_ratings.csv` file is present, the application can import its ratings during database initialization.
-
-## Using the Application
-
-1. Open the **Search and Rate** tab.
-2. Choose **Title** or **Genre**, enter a search term, and click **Search**.
-3. Select a movie from the results.
-4. Choose a rating from 1 to 5 and click **Rate Selected Movie**.
-5. Open the **Recommendations** tab and click **Show Recommendations**.
-
-Recommendations are based on the genres of movies rated 4 or 5. Movies that the user has already rated are excluded.
 
 ## Database Design
 
-The SQLite database contains two tables:
+```mermaid
+erDiagram
+    movies ||--o| ratings : "rated as"
+    movies {
+        int movieId PK
+        string title
+        string genres
+    }
+    ratings {
+        int movieId PK
+        string title
+        string genres
+        int rating
+    }
+```
 
-### `movies`
+## Program Flow
 
-| Column | Description |
-|---|---|
-| `movieId` | Unique movie identifier |
-| `title` | Movie title |
-| `genres` | Movie genres separated by `|` |
+```mermaid
+flowchart TD
+    A[Start] --> B[Load movies]
+    B --> C[Search by title or genre]
+    C --> D[Select a movie]
+    D --> E[Rate from 1 to 5]
+    E --> F[Save rating in SQLite]
+    F --> G[Show recommendations]
+```
 
-### `ratings`
+## How Recommendations Work
 
-| Column | Description |
-|---|---|
-| `movieId` | Movie identifier; one saved rating per movie |
-| `title` | Movie title |
-| `genres` | Movie genres |
-| `rating` | User rating from 1 to 5 |
+1. Take the movies rated 4 or 5.
+2. Collect all their genres.
+3. Exclude movies that are already rated.
+4. Give each movie a score equal to the number of genres it shares.
+5. Show the movies with the highest scores first.
 
 ## Team Members
 
@@ -88,8 +99,3 @@ The SQLite database contains two tables:
 - Edward Elia
 - Mazen Ahmed
 - Youssef Mostafa
-
-## Notes
-
-Keep `movies.csv` in the project folder. If `movies.db` is deleted, the application uses this file to recreate the movie database.
-Recommendations are based on shared genres with movies rated 4 or 5. This is a simple demonstration of data processing and recommendation logic.

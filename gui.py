@@ -1,3 +1,4 @@
+import sqlite3
 import tkinter as tk
 from tkinter import ttk, messagebox
 
@@ -5,7 +6,11 @@ from database import load_movies, save_rating
 from services import search_movies, filter_by_genre, get_recommendations
 
 
-movies = load_movies()
+try:
+    movies = load_movies()
+except (FileNotFoundError, sqlite3.Error) as error:
+    messagebox.showerror("Error", f"Could not load the movies:\n{error}")
+    raise SystemExit
 
 
 def show_results(tree, results):
@@ -58,56 +63,23 @@ def rate_selected_movie():
     movie_id = int(selected[0])
     movie = movies[movies["movieId"] == movie_id].iloc[0]
 
-    save_rating(
-        movie_id,
-        movie["title"],
-        movie["genres"],
-        int(rating)
-    )
+    try:
+        save_rating(movie_id, movie["title"], movie["genres"], int(rating))
+    except sqlite3.Error as error:
+        messagebox.showerror("Error", f"Could not save the rating:\n{error}")
+        return
 
     messagebox.showinfo("Rating", f"Saved your rating for {movie['title']}.")
 
 
 def recommend_movies_ui():
-    ratings = load_ratings()
+    results, message = get_recommendations(movies)
 
-    if ratings.empty:
-        messagebox.showinfo("Recommendations", "Rate some movies first.")
+    if results is None:
+        messagebox.showinfo("Recommendations", message)
         return
-
-    liked = ratings[ratings["rating"] >= 4]
-
-    if liked.empty:
-        messagebox.showinfo(
-            "Recommendations",
-            "Rate at least one movie 4 or 5."
-        )
-        return
-
-    liked_movies = movies[movies["movieId"].isin(liked["movieId"])]
-
-    liked_genres = set()
-    for genres in liked_movies["genres"].dropna():
-        liked_genres.update(genres.split("|"))
-
-    rated_ids = ratings["movieId"].unique()
-    candidates = movies[~movies["movieId"].isin(rated_ids)].copy()
-
-    candidates["score"] = candidates["genres"].fillna("").apply(
-        lambda genres: len(
-            liked_genres.intersection(genres.split("|"))
-        )
-    )
-
-    results = candidates[candidates["score"] > 0].sort_values(
-        "score",
-        ascending=False
-    )
 
     show_results(recommendation_tree, results)
-
-    if results.empty:
-        messagebox.showinfo("Recommendations", "No recommendations found.")
 
 
 # Main window
@@ -146,6 +118,8 @@ search_type.pack(side="left", padx=5)
 
 search_entry = ttk.Entry(search_controls)
 search_entry.pack(side="left", fill="x", expand=True, padx=5)
+# Pressing Enter runs the search
+search_entry.bind("<Return>", lambda event: search_movies_ui())
 
 search_button = ttk.Button(
     search_controls,

@@ -2,18 +2,26 @@
 from database import load_ratings
 
 
+# Remove spaces and hyphens: "Toy Story" -> "ToyStory"
+def remove_separators(column):
+    return column.str.replace(" ", "").str.replace("-", "")
+
+
+# Search inside a column, ignoring case, spaces and hyphens
+def search_column(movies, column, text):
+    text = text.replace(" ", "").replace("-", "")
+    values = remove_separators(movies[column])
+    return movies[values.str.contains(text, case=False, regex=False, na=False)]
+
+
 # Search movies by title
 def search_movies(movies, name):
-    return movies[
-        movies["title"].str.contains(name, case=False, regex=False, na=False)
-    ]
+    return search_column(movies, "title", name)
 
 
 # Filter movies by genre
 def filter_by_genre(movies, genre):
-    return movies[
-        movies["genres"].str.contains(genre, case=False, regex=False, na=False)
-    ]
+    return search_column(movies, "genres", genre)
 
 
 # Return (recommendations, message). Used by both the menu and the GUI
